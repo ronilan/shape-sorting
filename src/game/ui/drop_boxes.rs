@@ -15,7 +15,7 @@ pub(crate) fn build() -> Vec<Frame<State>> {
     for i in 0..16 {
         let frame = if i < 8 {
             let color = COLORS[i];
-            let f = Frame::new();
+            let f = Frame::default();
             f.x(X + (i as isize * 4))
                 .y(Y)
                 .width(4)
@@ -26,7 +26,7 @@ pub(crate) fn build() -> Vec<Frame<State>> {
             f
         } else {
             let symbol = EMPTY_SYMBOLS[i - 8];
-            let f = Frame::new();
+            let f = Frame::default();
             f.x(X + ((i - 8) as isize * 4))
                 .y(Y + 18)
                 .width(4)

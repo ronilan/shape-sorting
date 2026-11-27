@@ -10,7 +10,7 @@ const Y: isize = 9;
 
 /// Builds the shape box frame where draggable shapes start.
 pub(crate) fn build() -> Frame<State> {
-    let shape_box: Frame<State> = Frame::new();
+    let shape_box: Frame<State> = Frame::default();
     shape_box
         .x(X)
         .y(Y)

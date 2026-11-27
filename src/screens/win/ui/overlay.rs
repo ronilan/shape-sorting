@@ -8,7 +8,7 @@ pub(crate) fn build() -> Rectangle<State> {
     let width = Platform::columns();
     let height = Platform::rows();
 
-    let overlay: Rectangle<State> = Rectangle::new();
+    let overlay: Rectangle<State> = Rectangle::default();
     overlay
         .width(width)
         .height(height)

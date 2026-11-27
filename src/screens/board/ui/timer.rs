@@ -14,25 +14,25 @@ pub(crate) fn build() -> Timer<State> {
 
     // Stats only need whole-second precision. Mirror the timer into app state
     // only when that value changes to avoid a board redraw every other loop.
-    timer.on_loop(|el, state, _event| {
-        let elapsed_time_ms = el.get_elapsed_ms() / 1_000 * 1_000;
-        if elapsed_time_ms != state.stats.last_game_time {
-            state.stats.last_game_time = elapsed_time_ms;
-        }
-    });
-
-    // Start/stop/reset the timer based on the game lifecycle.
-    timer.on_state(|el, state, _ev| match state.game_state {
-        GameState::Splash | GameState::Ready => {
-            el.reset();
-        }
-        GameState::Running => {
-            el.start();
-        }
-        GameState::Paused | GameState::Completed => {
-            el.stop();
-        }
-    });
+    timer
+        .on_loop(|el, state, _event| {
+            let elapsed_time_ms = el.get_elapsed_ms() / 1_000 * 1_000;
+            if elapsed_time_ms != state.stats.last_game_time {
+                state.stats.last_game_time = elapsed_time_ms;
+            }
+        })
+        // Start/stop/reset the timer based on the game lifecycle.
+        .on_state(|el, state, _ev| match state.game_state {
+            GameState::Splash | GameState::Ready => {
+                el.reset();
+            }
+            GameState::Running => {
+                el.start();
+            }
+            GameState::Paused | GameState::Completed => {
+                el.stop();
+            }
+        });
 
     timer
 }

@@ -10,7 +10,7 @@ const GAME_TYPE_STRINGS: [&str; 3] = ["🔑", "🔑 & 🐭", "🐭"];
 
 /// Builds the input mode selector (Key/Mix/Mouse) as a row of buttons.
 pub(crate) fn build() -> Rectangle<State> {
-    let selector = Rectangle::new();
+    let selector = Rectangle::default();
     selector.width("🔑🔑 & 🐭🐭".len() + 6).height(3);
 
     for (i, btn_text) in GAME_TYPE_STRINGS.iter().enumerate() {

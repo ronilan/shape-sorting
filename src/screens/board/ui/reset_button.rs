@@ -11,7 +11,7 @@ const Y: isize = 22;
 /// Builds the Reset button (restarts the current game).
 pub(crate) fn build() -> Button<State> {
     let reset_button: Button<State> = Button::default();
-    reset_button.conf_text();
+    reset_button.conf_unframed();
     reset_button
         .x(X)
         .y(Y)

@@ -1,5 +1,5 @@
 use incredible::*;
-use incredible_elements::{App, AppOptions};
+use incredible_elements::App;
 use incredible_helpers_layout::*;
 
 use crate::core::State;
@@ -8,7 +8,7 @@ use crate::screens::{Board, Splash, Win};
 
 /// Builds the application root and wires global handlers.
 pub(crate) fn build() -> App<State> {
-    let app = App::new(AppOptions::default());
+    let app = App::default();
     // Disabling keyboard exit
     app.pre_exit_combination(Some(KeyCombination::new(Key::Char('d'), &[KeyMod::Ctrl])))
         .exit_combination(Some(KeyCombination::new(Key::Escape, &[])))

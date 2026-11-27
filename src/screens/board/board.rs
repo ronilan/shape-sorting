@@ -21,7 +21,7 @@ impl Board {
         let el = Self::blank();
 
         el.look(Look::from((80, 24, ' ')));
-        el.draw_override(Some(DrawOverride::auto_render()));
+        el.draw_override(Some(DrawOverride::auto_render(60.0)));
 
         let frame: Frame<State> = ui::frame::build();
 

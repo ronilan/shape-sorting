@@ -11,7 +11,7 @@ const Y: isize = 1;
 /// Builds the Back button (returns to Splash and records time).
 pub(crate) fn build() -> Button<State> {
     let exit_button: Button<State> = Button::default();
-    exit_button.conf_text();
+    exit_button.conf_unframed();
     exit_button
         .x(X)
         .y(Y)
