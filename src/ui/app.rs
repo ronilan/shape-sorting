@@ -4,10 +4,16 @@ use incredible_helpers_layout::*;
 
 use crate::core::State;
 use crate::core::enums::GameState;
-use crate::screens::{Board, Splash, Win};
+use crate::platform;
+use crate::ui::screens::{board::Board, splash::Splash, win::Win};
+
+/// Builds initial application state, loading persisted state when available.
+pub fn boot() -> State {
+    platform::load_state()
+}
 
 /// Builds the application root and wires global handlers.
-pub(crate) fn build() -> App<State> {
+pub fn build() -> App<State> {
     let app = App::default();
     // Disabling keyboard exit
     app.pre_exit_combination(Some(KeyCombination::new(Key::Char('d'), &[KeyMod::Ctrl])))

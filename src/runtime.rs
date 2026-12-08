@@ -1,10 +1,12 @@
-use crate::{core::State, platform, ui};
+use crate::core::State;
+use crate::platform;
+use crate::ui::app;
 
-pub(crate) fn run() -> incredible::tui::DeferredValue<State> {
+pub fn run() -> incredible::tui::DeferredValue<State> {
     platform::init();
 
-    let state = platform::load_state();
-    let app = ui::app::build();
+    let state = app::boot();
+    let app = app::build();
 
     let deferred = app.run(state);
 

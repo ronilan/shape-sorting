@@ -22,8 +22,8 @@ fn get_field(section: &str, key: &str) -> String {
         let trimmed = line.trim();
         if let Some(rest) = trimmed.strip_prefix(key) {
             let rest = rest.trim_start();
-            if let Some(stripped) = rest.strip_prefix('=') {
-                let val = stripped.trim();
+            if let Some(val) = rest.strip_prefix('=') {
+                let val = val.trim();
                 if val.starts_with('"') && val.ends_with('"') && val.len() >= 2 {
                     return val[1..val.len() - 1].to_string();
                 }
@@ -48,7 +48,7 @@ pub fn package_name() -> String {
     let pkg_section = extract_section(&cargo_toml, "package");
     let name = get_field(&pkg_section, "name");
     if name.is_empty() {
-        "shape_sorting".to_string()
+        "incredible_app".to_string()
     } else {
         name
     }
@@ -59,7 +59,7 @@ pub fn bundle_app_name() -> String {
     let bundle_section = extract_section(&cargo_toml, "package.metadata.bundle");
     let name = get_field(&bundle_section, "app_name");
     if name.is_empty() {
-        "Shape Sorting".to_string()
+        "An Incredible App".to_string()
     } else {
         name
     }

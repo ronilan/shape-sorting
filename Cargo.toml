@@ -19,7 +19,7 @@ icon_source = "web/favicon.svg"
 [workspace]
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 [[bin]]
 name= "shape_sorting"
@@ -89,3 +89,6 @@ module_inception = "allow"
 # Listener callback table + traversal helpers are inherently complex generic
 # types. Aliasing them would leak into public API docs for no benefit.
 type_complexity = "allow"
+
+[dev-dependencies]
+incredible_elements = { git = "https://github.com/ronilan/incredible-alpha" }
