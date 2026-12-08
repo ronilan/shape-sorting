@@ -6,8 +6,8 @@ use incredible_macros_decl::element_for;
 
 use crate::core::State;
 use crate::core::enums::GameState;
+use crate::ui::screens::board::shape_sorting::ShapeSorting;
 use crate::ui::screens::board::{controls, exit_button, frame, reset_button, timer};
-use crate::ui::shared::shape_sorting::ShapeSorting;
 use crate::ui::{APP_HEIGHT, APP_WIDTH};
 
 element_for! {

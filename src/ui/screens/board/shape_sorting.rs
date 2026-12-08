@@ -11,7 +11,7 @@ use crate::core::State;
 use crate::core::constants::{EMPTY_SYMBOLS, SYMBOLS};
 use crate::core::enums::{GameState, GameType};
 use crate::ui::elements::colored_shape::ColoredShape;
-use crate::ui::shared::{build_drop_boxes, build_shape_box, build_shapes};
+use crate::ui::screens::board::{build_drop_boxes, build_shape_box, build_shapes};
 
 const FLOW_CONFIG_DEFAULT: FlowConfig = FlowConfig {
     direction: Direction::Right,

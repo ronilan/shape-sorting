@@ -28,7 +28,7 @@ fn elements_instantiate() {
     let _ = ColoredShape::<State>::default();
     let _ = FallingShape::<State>::default();
     let _ = Timer::<State>::default();
-    let _ = shape_sorting::ui::shared::build_drop_boxes();
-    let _ = shape_sorting::ui::shared::build_shape_box();
-    let _ = shape_sorting::ui::shared::build_shapes();
+    let _ = shape_sorting::ui::screens::board::build_drop_boxes();
+    let _ = shape_sorting::ui::screens::board::build_shape_box();
+    let _ = shape_sorting::ui::screens::board::build_shapes();
 }
