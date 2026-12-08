@@ -98,6 +98,7 @@ impl Win {
                 }
             })
             .internal_on_state(|el, state, _ev| {
+                let was_showed = el.get_showed();
                 let is_active = state.game_state == GameState::Completed;
                 if is_active != el.active.get() {
                     el.active.set(is_active);
@@ -106,14 +107,18 @@ impl Win {
                 }
 
                 if is_active {
-                    if let Some(overlay) = el.elements.cot::<Rectangle<State>>().first() {
-                        if let Some(timer) = overlay.elements.cot::<Timer<State>>().first() {
+                    if let Some(overlay) = el.elements.fot::<Rectangle<State>>() {
+                        if let Some(timer) = overlay.elements.fot::<Timer<State>>() {
                             timer.set_elapsed_ms(state.stats.last_game_time);
                         }
                     }
                 }
 
                 el.showed(is_active).focused(is_active);
+
+                if was_showed != is_active {
+                    el.draw();
+                }
             });
 
         el
@@ -129,11 +134,11 @@ impl Win {
         self.height.set(height);
         self.look(Look::from((width, height)));
 
-        if let Some(overlay) = self.elements.cot::<Rectangle<State>>().first() {
+        if let Some(overlay) = self.elements.fot::<Rectangle<State>>() {
             overlay.width(width).height(height);
         }
 
-        if let Some(overlay) = self.elements.cot::<Rectangle<State>>().first() {
+        if let Some(overlay) = self.elements.fot::<Rectangle<State>>() {
             overlay.elements_flow_down(1).elements_to_center();
         }
     }
@@ -184,7 +189,7 @@ impl Win {
             });
             shape.x(x).y(0).focused(false);
 
-            if let Some((label_index, _)) = self.elements.coti::<Label<State>>().first().cloned() {
+            if let Some((label_index, _)) = self.elements.foti::<Label<State>>() {
                 let _ = self.elements.push_to(label_index, shape);
             } else {
                 self.add(shape);

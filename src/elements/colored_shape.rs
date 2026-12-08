@@ -59,6 +59,12 @@ impl<S: Clone + PartialEq> ColoredShape<S> {
                 el.x(event.x - el.status.drag_offset_x.get());
                 el.y(event.y - el.status.drag_offset_y.get());
             }
+        })
+        // Respond to status change with a draw
+        .internal_on_change(|el, _, _event| {
+            if el.decoration().should_request_draw(&el.status) {
+                el.draw();
+            }
         });
 
         el.decorate();

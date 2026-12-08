@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::rc::Rc;
 
 use incredible::*;
 use incredible_elements::{FillKind, Frame, FrameKind};
@@ -112,7 +113,7 @@ impl ShapeSorting {
                     // Bare or Ctrl+ runs everywhere: terminals claim Ctrl+V/Ctrl+C
                     // for paste/copy, so bare keys are the reliable path.
                     Key::Char('x') | Key::Char('X') => {
-                        if el.elements.cot::<ColoredShape<State>>().is_empty() {
+                        if el.elements.fot::<ColoredShape<State>>().is_none() {
                             let frames = el.elements.cot::<Frame<State>>();
 
                             let mut picked_shape = None;
@@ -129,10 +130,7 @@ impl ShapeSorting {
                                             })
                                             .map(|(_, shape)| shape);
 
-                                        shape_box
-                                            .elements_snap_left()
-                                            .elements_snap_top()
-                                            .elements_flow(FLOW_CONFIG_DEFAULT);
+                                        Self::reflow(shape_box);
                                     }
                                 }
                                 FocusMode::DropBoxes => {
@@ -144,10 +142,7 @@ impl ShapeSorting {
                                                 .sot::<ColoredShape<State>>()
                                                 .map(|(_, shape)| shape);
 
-                                            frames[idx]
-                                                .elements_snap_left()
-                                                .elements_snap_top()
-                                                .elements_flow(FLOW_CONFIG_DEFAULT);
+                                            Self::reflow(&frames[idx]);
                                         }
                                     }
                                 }
@@ -167,10 +162,7 @@ impl ShapeSorting {
                                                 })
                                                 .map(|(_, shape)| shape);
 
-                                            frames[drop_idx]
-                                                .elements_snap_left()
-                                                .elements_snap_top()
-                                                .elements_flow(FLOW_CONFIG_DEFAULT);
+                                            Self::reflow(&frames[drop_idx]);
 
                                             el.focused_shape_in_drop_box.set(None);
                                         }
@@ -185,7 +177,7 @@ impl ShapeSorting {
                                         .y(shape_box.get_y() + 2)
                                         .focused(false);
                                 }
-                                el.elements.inner.borrow_mut().push(shape);
+                                el.adopt(shape);
 
                                 if el.focus_mode.get() == FocusMode::ShapeBox
                                     && el.focused_drop_box.get().is_none()
@@ -206,32 +198,15 @@ impl ShapeSorting {
                             let mut placed = false;
 
                             for frame in &frames {
-                                if frame.get_focused()
-                                    && Self::is_match(frame, &shape)
-                                    && frame.elements.len() < 4
-                                {
-                                    frame.elements.inner.borrow_mut().push(shape.clone());
-                                    frame
-                                        .elements_snap_left()
-                                        .elements_snap_top()
-                                        .elements_flow(FLOW_CONFIG_DEFAULT);
+                                if frame.get_focused() && Self::can_accept(frame, &shape) {
+                                    Self::place(frame, shape.clone());
                                     placed = true;
                                     break;
                                 }
                             }
 
                             if !placed {
-                                shape.dragged(false);
-
-                                if let Some(shape_box) = frames.last() {
-                                    shape_box.elements.inner.borrow_mut().push(shape);
-                                    shape_box
-                                        .elements_snap_left()
-                                        .elements_snap_top()
-                                        .elements_flow(FLOW_CONFIG_DEFAULT);
-                                } else {
-                                    el.elements.inner.borrow_mut().push(shape);
-                                }
+                                el.send_home(&frames, shape);
                             }
                         }
                         el.focus_mode.set(FocusMode::ShapeBox);
@@ -242,18 +217,7 @@ impl ShapeSorting {
                     Key::Escape => {
                         if let Some((_, shape)) = el.elements.sot::<ColoredShape<State>>() {
                             let frames = el.elements.cot::<Frame<State>>();
-
-                            shape.dragged(false);
-
-                            if let Some(shape_box) = frames.last() {
-                                shape_box.elements.inner.borrow_mut().push(shape);
-                                shape_box
-                                    .elements_snap_left()
-                                    .elements_snap_top()
-                                    .elements_flow(FLOW_CONFIG_DEFAULT);
-                            } else {
-                                el.elements.inner.borrow_mut().push(shape);
-                            }
+                            el.send_home(&frames, shape);
                         }
                         el.focus_mode.set(FocusMode::ShapeBox);
                         el.apply_focus();
@@ -281,10 +245,7 @@ impl ShapeSorting {
                             .elements
                             .sot_w::<ColoredShape<State>, _>(|el| el.status.dragged.get())
                         {
-                            frame
-                                .elements_snap_left()
-                                .elements_snap_top()
-                                .elements_flow(FLOW_CONFIG_DEFAULT);
+                            Self::reflow(frame);
 
                             dragged_opt = Some(dragged);
                             break;
@@ -293,7 +254,7 @@ impl ShapeSorting {
 
                     if let Some(dragged) = dragged_opt {
                         dragged.focused(false);
-                        el.elements.inner.borrow_mut().push(dragged);
+                        el.adopt(dragged);
                     }
 
                     // Remember the hovered drop box: touch lift coordinates
@@ -310,6 +271,17 @@ impl ShapeSorting {
                     // For mix mode - switch focus to shape_box when drag is performed
                     el.focus_mode.set(FocusMode::ShapeBox);
                     el.apply_focus();
+
+                    // A Drag event can occur while nothing is being carried
+                    // (for example over the board background). Only repaint
+                    // when a shape is actually dragged.
+                    let dragging = el
+                        .elements
+                        .dfot_w::<ColoredShape<State>, _>(|shape| shape.status.dragged.get())
+                        .is_some();
+                    if dragging {
+                        el.draw();
+                    }
                 }
 
                 if event.mouse == Mouse::Up {
@@ -320,12 +292,8 @@ impl ShapeSorting {
                         // Prefer the box remembered during Drag over live `entered`.
                         if let Some(idx) = el.drop_target.get() {
                             if let Some(frame) = frames.get(idx) {
-                                if Self::is_match(frame, &shape) && frame.elements.len() < 4 {
-                                    frame.elements.inner.borrow_mut().push(shape.clone());
-                                    frame
-                                        .elements_snap_left()
-                                        .elements_snap_top()
-                                        .elements_flow(FLOW_CONFIG_DEFAULT);
+                                if Self::can_accept(frame, &shape) {
+                                    Self::place(frame, shape.clone());
                                     placed = true;
                                 }
                             }
@@ -333,15 +301,8 @@ impl ShapeSorting {
 
                         if !placed {
                             for frame in &frames {
-                                if frame.status.entered.get()
-                                    && Self::is_match(frame, &shape)
-                                    && frame.elements.len() < 4
-                                {
-                                    frame.elements.inner.borrow_mut().push(shape.clone());
-                                    frame
-                                        .elements_snap_left()
-                                        .elements_snap_top()
-                                        .elements_flow(FLOW_CONFIG_DEFAULT);
+                                if frame.status.entered.get() && Self::can_accept(frame, &shape) {
+                                    Self::place(frame, shape.clone());
                                     placed = true;
                                     break;
                                 }
@@ -351,20 +312,11 @@ impl ShapeSorting {
                         el.drop_target.set(None);
 
                         if !placed {
-                            shape.dragged(false);
-
-                            if let Some(shape_box) = frames.last() {
-                                shape_box.elements.inner.borrow_mut().push(shape);
-                                shape_box
-                                    .elements_snap_left()
-                                    .elements_snap_top()
-                                    .elements_flow(FLOW_CONFIG_DEFAULT);
-                            } else {
-                                el.elements.inner.borrow_mut().push(shape);
-                            }
+                            el.send_home(&frames, shape);
                         }
                     }
                     el.update_completion(state);
+                    el.draw();
                 }
             })
             // If the pointer leaves a drop box during drag, cancel the drag and
@@ -375,19 +327,8 @@ impl ShapeSorting {
                         .elements
                         .sot_w::<ColoredShape<State>, _>(|s| s.status.dragged.get())
                     {
-                        // Set the element status.
-                        dropped.dragged(false);
-
                         let frames = el.elements.cot::<Frame<State>>();
-                        if let Some(shape_box) = frames.last() {
-                            shape_box.elements.inner.borrow_mut().push(dropped);
-                            shape_box
-                                .elements_snap_left()
-                                .elements_snap_top()
-                                .elements_flow(FLOW_CONFIG_DEFAULT);
-                        } else {
-                            el.elements.inner.borrow_mut().push(dropped);
-                        }
+                        el.send_home(&frames, dropped);
                         el.draw();
                     }
                 }
@@ -416,6 +357,46 @@ impl ShapeSorting {
         let matches_color = frame.get_color() == Some(shape.options.color.into());
 
         matches_shape || matches_color
+    }
+
+    /// Flow a container's children back into its own layout.
+    fn reflow(frame: &Frame<State>) {
+        frame
+            .elements_snap_left()
+            .elements_snap_top()
+            .elements_flow(FLOW_CONFIG_DEFAULT);
+    }
+
+    /// Whether `frame` can take `shape` right now.
+    fn can_accept(frame: &Frame<State>, shape: &ColoredShape<State>) -> bool {
+        frame.elements.len() < 4 && Self::is_match(frame, shape)
+    }
+
+    /// Adopt `shape` as P's direct child without moving it.
+    ///
+    /// `add_any` re-bases captured coordinates by P's origin and re-themes
+    /// the subtree. Snapshot and restore the position so the drag stays
+    /// absolute.
+    fn adopt(&self, shape: Rc<ColoredShape<State>>) {
+        let (x, y) = (shape.get_x(), shape.get_y());
+        self.add_any(shape.clone());
+        shape.x(x).y(y);
+    }
+
+    /// Place `shape` into `frame`; the reflow owns its final position.
+    fn place(frame: &Frame<State>, shape: Rc<ColoredShape<State>>) {
+        frame.add_any(shape);
+        Self::reflow(frame);
+    }
+
+    /// Return a rejected shape to the shape box, or to P when there is none.
+    fn send_home(&self, frames: &[Rc<Frame<State>>], shape: Rc<ColoredShape<State>>) {
+        shape.dragged(false);
+        if let Some(shape_box) = frames.last() {
+            Self::place(shape_box, shape);
+        } else {
+            self.adopt(shape);
+        }
     }
 
     fn update_completion(&self, state: &mut State) {
@@ -786,10 +767,7 @@ impl ShapeSorting {
             shape_box.add(shape);
         }
 
-        shape_box
-            .elements_snap_left()
-            .elements_snap_top()
-            .elements_flow(FLOW_CONFIG_DEFAULT);
+        Self::reflow(&shape_box);
 
         self.add(shape_box);
 
@@ -800,6 +778,9 @@ impl ShapeSorting {
         self.focused_shape_in_drop_box.set(None);
         self.drop_target.set(None);
         self.apply_focus();
+
+        // The layout was rebuilt from scratch; paint it.
+        self.draw();
     }
 }
 

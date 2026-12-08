@@ -45,6 +45,14 @@ impl<S: Clone + PartialEq> FallingShape<S> {
         el.velocity.set(el.options.velocity);
 
         el
+            // Respond to status change with a draw
+            .internal_on_change(|el, _, _event| {
+                if el.decoration().should_request_draw(&el.status) {
+                    el.draw();
+                }
+            });
+
+        el
     }
 
     /// Constructs a falling shape with the provided options.

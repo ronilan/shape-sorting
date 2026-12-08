@@ -21,7 +21,10 @@ impl Board {
         let el = Self::blank();
 
         el.look(Look::from((80, 24, ' ')));
-        el.draw_override(Some(DrawOverride::auto_render(60.0)));
+        // Board owns compositing for its subtree. It paints on demand instead
+        // of auto-rendering every tick; child draw() calls become requests
+        // that Board services in its on_loop handler below.
+        el.draw_override(Some(DrawOverride::default()));
 
         let frame: Frame<State> = ui::frame::build();
 
@@ -71,11 +74,25 @@ impl Board {
 
                 el.draw();
             })
-            .internal_on_state(|el, state, _ev| {
-                el.showed(
-                    state.game_state != GameState::Splash
-                        && state.game_state != GameState::Completed,
-                );
+            // Sub elements cannot present themselves while Board owns the
+            // surface; their draw() calls arrive here as draw_requested.
+            .internal_on_loop(|el, _, event| {
+                if event.draw_requested {
+                    el.draw();
+                }
+            })
+            .internal_on_state(|el, state, event| {
+                let showed = state.game_state != GameState::Splash
+                    && state.game_state != GameState::Completed;
+                let was_showed = el.get_showed();
+                el.showed(showed);
+
+                // A state transition can change descendant visibility (for
+                // example the Reset button) without changing Board's own
+                // status, so repaint on both kinds of change.
+                if was_showed != showed || event.prev_state.game_state != state.game_state {
+                    el.draw();
+                }
             });
 
         el

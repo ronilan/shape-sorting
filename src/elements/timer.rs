@@ -79,7 +79,7 @@ impl<S: Clone + PartialEq> Timer<S> {
         self.internal_state.elapsed_ms.set(elapsed);
 
         if display_changed {
-            if let Some(display) = self.elements.cot::<FancyStr<S>>().first() {
+            if let Some(display) = self.elements.fot::<FancyStr<S>>() {
                 display.text(Self::format_time(elapsed, self.options.show_ms).as_str());
             }
             self.draw();
@@ -88,7 +88,7 @@ impl<S: Clone + PartialEq> Timer<S> {
 
     /// Sets the display color for the timer text.
     pub fn color(&self, value: Option<Color>) -> &Self {
-        if let Some(display) = self.elements.cot::<FancyStr<S>>().first() {
+        if let Some(display) = self.elements.fot::<FancyStr<S>>() {
             display.color(value);
         }
 
@@ -115,7 +115,7 @@ impl<S: Clone + PartialEq> Timer<S> {
             // Update state
             self.internal_state.elapsed_ms.set(elapsed);
 
-            if let Some(display) = self.elements.cot::<FancyStr<S>>().first() {
+            if let Some(display) = self.elements.fot::<FancyStr<S>>() {
                 display.text(Self::format_time(elapsed, self.options.show_ms).as_str());
             }
 
@@ -132,7 +132,7 @@ impl<S: Clone + PartialEq> Timer<S> {
         // Update state
         self.internal_state.elapsed_ms.set(0);
 
-        if let Some(display) = self.elements.cot::<FancyStr<S>>().first() {
+        if let Some(display) = self.elements.fot::<FancyStr<S>>() {
             display.text(Self::format_time(0, self.options.show_ms).as_str());
         }
 
@@ -148,7 +148,7 @@ impl<S: Clone + PartialEq> Timer<S> {
         // Update state
         self.internal_state.elapsed_ms.set(ms);
 
-        if let Some(display) = self.elements.cot::<FancyStr<S>>().first() {
+        if let Some(display) = self.elements.fot::<FancyStr<S>>() {
             display.text(Self::format_time(ms, self.options.show_ms).as_str());
         }
 
